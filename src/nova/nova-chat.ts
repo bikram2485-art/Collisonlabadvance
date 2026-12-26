@@ -1,3 +1,5 @@
+import { answerOfflineNova } from './offline-nova.ts';
+
 (() => {
   'use strict';
 
@@ -333,6 +335,18 @@
       hideTyping();
 
       if (!response.ok) {
+        if (response.status === 404 || response.status === 502 || response.status === 503) {
+          const fallbackReply = answerOfflineNova(message, priorHistory, snapshot);
+          if (subtitleEl) subtitleEl.textContent = 'CollisionLab offline guide';
+          appendMessage('assistant', fallbackReply);
+          history.push({ role: 'user', text: message });
+          history.push({ role: 'assistant', text: fallbackReply });
+          if (history.length > MAX_HISTORY_TURNS) {
+            history = history.slice(-MAX_HISTORY_TURNS);
+          }
+          announce(`Nova says: ${fallbackReply}`);
+          return;
+        }
         const errMsg =
           payload && typeof payload.error === 'string' && payload.error.trim()
             ? payload.error.trim()
@@ -364,9 +378,15 @@
       announce(`Nova says: ${replyText}`);
     } catch {
       hideTyping();
-      const errMsg = 'Nova lost radio contact for a moment. Please check your connection and try again.';
-      appendMessage('error', errMsg);
-      announce(errMsg);
+      const fallbackReply = answerOfflineNova(message, priorHistory, snapshot);
+      if (subtitleEl) subtitleEl.textContent = 'CollisionLab offline guide';
+      appendMessage('assistant', fallbackReply);
+      history.push({ role: 'user', text: message });
+      history.push({ role: 'assistant', text: fallbackReply });
+      if (history.length > MAX_HISTORY_TURNS) {
+        history = history.slice(-MAX_HISTORY_TURNS);
+      }
+      announce(`Nova says: ${fallbackReply}`);
     } finally {
       setBusy(false);
       if (isOpen) inputEl?.focus();
